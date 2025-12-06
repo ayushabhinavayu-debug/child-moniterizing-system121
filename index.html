@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Child Monitoring Dashboard</title>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Lottie -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.9.6/lottie.min.js"></script>
+
+<!-- Animate.css & AOS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+    font-family: 'Quicksand', sans-serif;
+    background: linear-gradient(to bottom, #fef9f9, #f0f7ff);
+    margin: 0;
+    padding: 0;
+    color: #000;
+    overflow-x: hidden;
+}
+
+/* Header */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 50px;
+    background: #fff;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom-left-radius: 20px;
+    border-bottom-right-radius: 20px;
+}
+header h1 {
+    font-family: 'Comfortaa', cursive;
+    font-size: 36px;
+}
+.header-icons {
+    display: flex;
+    gap: 25px;
+}
+.header-icons img {
+    width: 35px;
+    height: 35px;
+    cursor: pointer;
+    transition: transform 0.3s, filter 0.3s;
+}
+.header-icons img:hover {
+    transform: scale(1.2);
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3));
+}
+
+/* Baby Info */
+.baby-section {
+    text-align: center;
+    margin: 30px 0;
+}
+.baby-icon {
+    width: 80px;
+    height: 80px;
+    animation: bounce 2s infinite;
+}
+.baby-name {
+    font-size: 32px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+/* Grid Cards */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 30px;
+    padding: 20px 50px;
+}
+.card {
+    background: #fff;
+    padding: 35px 25px;
+    border-radius: 30px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s;
+    cursor: default;
+}
+.card:hover {
+    transform: translateY(-12px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+}
+.card h2 {
+    margin-bottom: 15px;
+    font-size: 24px;
+}
+.value {
+    font-size: 42px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+.alert {
+    color: #e63946;
+    font-weight: bold;
+    font-size: 22px;
+}
+
+/* Lottie Containers */
+.lottie-container {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 10px;
+}
+
+/* Charts */
+canvas {
+    background: #fff;
+    border-radius: 25px;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+}
+
+/* Notifications */
+.notification {
+    position: fixed;
+    top: 80px;
+    right: 35px;
+    background: #ff6f91;
+    color: #fff;
+    padding: 18px 28px;
+    border-radius: 18px;
+    font-weight: bold;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+    display: none;
+    z-index: 10000;
+}
+
+/* Carousel */
+.carousel {
+    display: flex;
+    overflow-x: auto;
+    gap: 20px;
+    padding: 25px 50px;
+}
+.carousel img {
+    height: 220px;
+    border-radius: 25px;
+    transition: transform 0.3s;
+}
+.carousel img:hover {
+    transform: scale(1.08);
+}
+
+/* Modal */
+#settingsModal {
+    display:none; 
+    position:fixed; 
+    top:0; left:0; width:100%; height:100%; 
+    background:rgba(0,0,0,0.6); 
+    z-index:9999; 
+    justify-content:center; 
+    align-items:center;
+}
+#settingsModal .modal-content {
+    background:#fff; 
+    padding:30px; 
+    border-radius:25px; 
+    width:90%; 
+    max-width:400px; 
+    position:relative; 
+    box-shadow:0 15px 40px rgba(0,0,0,0.2);
+}
+#settingsModal .modal-content h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+#settingsModal .modal-content label{
+    display:block; 
+    margin:10px 0 5px; 
+    font-weight:bold;
+}
+#settingsModal .modal-content input, 
+#settingsModal .modal-content select{
+    width:100%; 
+    padding:12px; 
+    margin-bottom:10px; 
+    border-radius:15px; 
+    border:1px solid #ccc; 
+    font-size:16px;
+}
+#settingsModal .modal-content button{
+    background: #4a90e2;
+    color: #fff;
+    padding:12px 25px;
+    border:none;
+    border-radius:15px;
+    cursor:pointer;
+    font-size:16px;
+    margin-top:15px;
+    width:100%;
+    transition: transform 0.3s;
+}
+#settingsModal .modal-content button:hover{transform:scale(1.05);}
+#settingsModal .modal-content span{position:absolute; top:10px; right:15px; font-size:24px; cursor:pointer;}
+
+/* Animations */
+@keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+</style>
+</head>
+
+<body>
+<header>
+    <h1>Child Monitoring</h1>
+    <div class="header-icons">
+        <img src="https://cdn-icons-png.flaticon.com/512/1827/1827304.png" title="Notifications" id="notificationIcon">
+        <img src="https://cdn-icons-png.flaticon.com/512/1828/1828479.png" title="Settings" id="settingsIcon">
+    </div>
+</header>
+
+<!-- Settings Modal -->
+<div id="settingsModal">
+  <div class="modal-content">
+    <h2>Settings</h2>
+    <label for="babyNameModal">Baby Name</label>
+    <input type="text" id="babyNameModal" placeholder="Enter Baby Name">
+
+    <label for="pulseThresholdModal">Pulse Threshold</label>
+    <input type="number" id="pulseThresholdModal" placeholder="Enter Pulse Threshold">
+
+    <label for="motionThresholdModal">Motion Threshold</label>
+    <input type="number" id="motionThresholdModal" placeholder="Enter Motion Threshold">
+
+    <label for="diaperThresholdModal">Diaper Moisture Threshold</label>
+    <input type="number" id="diaperThresholdModal" placeholder="Enter Diaper Moisture Threshold">
+
+    <label for="notificationsModal">Notifications</label>
+    <select id="notificationsModal">
+      <option value="on">On</option>
+      <option value="off">Off</option>
+    </select>
+
+    <button onclick="saveSettingsModal()">Save Settings</button>
+    <span onclick="closeSettingsModal()">×</span>
+  </div>
+</div>
+
+<div class="baby-section" data-aos="fade-down">
+    <img src="https://cdn-icons-png.flaticon.com/512/616/616408.png" class="baby-icon" alt="Baby Icon">
+    <div class="baby-name" id="babyName">--</div>
+</div>
+
+<div class="grid">
+    <div class="card" data-aos="fade-up">
+        <h2>Pulse Rate ❤️</h2>
+        <div id="pulseLottie" class="lottie-container"></div>
+        <div id="pulse" class="value">--</div>
+    </div>
+    <div class="card" data-aos="fade-up">
+        <h2>Temperature 🌡️</h2>
+        <div id="tempLottie" class="lottie-container"></div>
+        <div id="temp" class="value">--</div>
+    </div>
+    <div class="card" data-aos="fade-up">
+        <h2>Humidity 💧</h2>
+        <div id="humLottie" class="lottie-container"></div>
+        <div id="hum" class="value">--</div>
+    </div>
+    <div class="card" data-aos="fade-up">
+        <h2>Motion 🚼</h2>
+        <div id="motionLottie" class="lottie-container"></div>
+        <div id="motion" class="value">--</div>
+    </div>
+    <div class="card" data-aos="fade-up">
+        <h2>Diaper Moisture 💦</h2>
+        <div id="moistLottie" class="lottie-container"></div>
+        <div id="moist" class="value">--</div>
+    </div>
+    <div class="card" data-aos="fade-up">
+        <h2>Alerts 🔔</h2>
+        <div id="alertBox" class="value alert">No Alerts</div>
+    </div>
+</div>
+
+<h2 style="text-align:center; margin-top:50px;" data-aos="fade-up">Graphs</h2>
+<div class="grid">
+    <div data-aos="fade-up"><canvas id="pulseChart"></canvas></div>
+    <div data-aos="fade-up"><canvas id="tempChart"></canvas></div>
+    <div data-aos="fade-up"><canvas id="humChart"></canvas></div>
+</div>
+
+<div class="carousel" data-aos="fade-up">
+    <img src="https://images.unsplash.com/photo-1598136497884-7f6039b0a0f2?auto=format&fit=crop&w=400&q=80" alt="Child Play 1">
+    <img src="https://images.unsplash.com/photo-1601601619993-14b0418e123d?auto=format&fit=crop&w=400&q=80" alt="Child Play 2">
+    <img src="https://images.unsplash.com/photo-1603281242126-cf54055fef02?auto=format&fit=crop&w=400&q=80" alt="Child Play 3">
+</div>
+
+<div class="notification" id="notifyBox">Alert!</div>
+
+<script>
+AOS.init();
+
+// Firebase Config
+const firebaseConfig = {var admin = require("firebase-admin");
+
+var serviceAccount = require("path/to/serviceAccountKey.json");
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+  databaseURL: "https://gurdian-eye-f9984-default-rtdb.asia-southeast1.firebasedatabase.app"
+});
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// Default settings
+let settings = {
+    babyName: 'Baby',
+    pulseThreshold: 120,
+    motionThreshold: 1,
+    diaperThreshold: 50,
+    notifications: 'on'
+};
+
+// Load settings
+db.ref("baby_monitor/settings").once("value").then(snapshot=>{
+    if(snapshot.exists()){
+        settings = snapshot.val();
+        document.getElementById('babyName').innerText = settings.babyName;
+    }
+});
+
+// Modal open/close
+document.getElementById('settingsIcon').addEventListener('click', ()=>{
+    document.getElementById('settingsModal').style.display='flex';
+    document.getElementById("babyNameModal").value = settings.babyName;
+    document.getElementById("pulseThresholdModal").value = settings.pulseThreshold;
+    document.getElementById("motionThresholdModal").value = settings.motionThreshold;
+    document.getElementById("diaperThresholdModal").value = settings.diaperThreshold;
+    document.getElementById("notificationsModal").value = settings.notifications;
+});
+function closeSettingsModal(){ document.getElementById('settingsModal').style.display='none'; }
+function saveSettingsModal(){
+    settings = {
+        babyName: document.getElementById("babyNameModal").value,
+        pulseThreshold: parseInt(document.getElementById("pulseThresholdModal").value),
+        motionThreshold: parseInt(document.getElementById("motionThresholdModal").value),
+        diaperThreshold: parseInt(document.getElementById("diaperThresholdModal").value),
+        notifications: document.getElementById("notificationsModal").value
+    };
+    db.ref("baby_monitor/settings").set(settings).then(()=>{
+        document.getElementById('babyName').innerText = settings.babyName;
+        closeSettingsModal();
+    });
+}
+
+// Lottie animations
+const pulseAnimation = lottie.loadAnimation({ container: document.getElementById('pulseLottie'), renderer:'svg', loop:true, autoplay:true, path:'https://assets9.lottiefiles.com/packages/lf20_tutvdkg0.json' });
+const tempAnimation = lottie.loadAnimation({ container: document.getElementById('tempLottie'), renderer:'svg', loop:true, autoplay:true, path:'https://assets2.lottiefiles.com/packages/lf20_2zrfk1wp.json' });
+const humAnimation = lottie.loadAnimation({ container: document.getElementById('humLottie'), renderer:'svg', loop:true, autoplay:true, path:'https://assets5.lottiefiles.com/packages/lf20_0yfsb3a1.json' });
+const motionAnimation = lottie.loadAnimation({ container: document.getElementById('motionLottie'), renderer:'svg', loop:true, autoplay:true, path:'https://assets3.lottiefiles.com/packages/lf20_mjlh3h.json' });
+const moistAnimation = lottie.loadAnimation({ container: document.getElementById('moistLottie'), renderer:'svg', loop:true, autoplay:true, path:'https://assets1.lottiefiles.com/packages/lf20_y2iy3ybj.json' });
+
+// Charts
+const pulseData={labels:[],datasets:[{label:'Pulse',data:[],borderColor:'red',fill:false}]};
+const tempData={labels:[],datasets:[{label:'Temperature',data:[],borderColor:'orange',fill:false}]};
+const humData={labels:[],datasets:[{label:'Humidity',data:[],borderColor:'blue',fill:false}]};
+const pulseChart=new Chart(document.getElementById('pulseChart'),{type:'line',data:pulseData,options:{responsive:true}});
+const tempChart=new Chart(document.getElementById('tempChart'),{type:'line',data:tempData,options:{responsive:true}});
+const humChart=new Chart(document.getElementById('humChart'),{type:'line',data:humData,options:{responsive:true}});
+
+// Load historical data
+db.ref("baby_monitor/data").orderByKey().limitToLast(50).once("value",snapshot=>{
+    const data=snapshot.val();
+    if(!data) return;
+    Object.keys(data).forEach(key=>{
+        const entry = data[key];
+        const timeLabel = new Date(key).toLocaleTimeString();
+        pulseData.labels.push(timeLabel); pulseData.datasets[0].data.push(entry.pulse);
+        tempData.labels.push(timeLabel); tempData.datasets[0].data.push(entry.temperature);
+        humData.labels.push(timeLabel); humData.datasets[0].data.push(entry.humidity);
+    });
+    pulseChart.update(); tempChart.update(); humChart.update();
+});
+
+// Real-time updates
+db.ref("baby_monitor/latest").on("value", snapshot=>{
+    const data = snapshot.val(); if(!data) return;
+    const now = new Date().toLocaleTimeString();
+    document.getElementById("pulse").innerText = data.pulse;
+    document.getElementById("temp").innerText = data.temperature + " °C";
+    document.getElementById("hum").innerText = data.humidity + " %";
+    document.getElementById("motion").innerText = data.motion ? "Movement" : "No Movement";
+    document.getElementById("moist").innerText = data.moisture;
+
+    // Charts
+    if(pulseData.labels.length>=50){ pulseData.labels.shift(); pulseData.datasets[0].data.shift(); tempData.labels.shift(); tempData.datasets[0].data.shift(); humData.labels.shift(); humData.datasets[0].data.shift();}
+    pulseData.labels.push(now); pulseData.datasets[0].data.push(data.pulse);
+    tempData.labels.push(now); tempData.datasets[0].data.push(data.temperature);
+    humData.labels.push(now); humData.datasets[0].data.push(data.humidity);
+    pulseChart.update(); tempChart.update(); humChart.update();
+
+    // Alerts
+    let alertMsg='';
+    if(settings.notifications==='on'){
+        if(data.pulse>settings.pulseThreshold) alertMsg+=`High Pulse! (${data.pulse})\n`;
+        if(data.moisture>settings.diaperThreshold) alertMsg+=`Diaper Alert! (${data.moisture})\n`;
+        if(data.motion>settings.motionThreshold) alertMsg+=`Movement Detected!\n`;
+    }
+    if(alertMsg){
+        document.getElementById("alertBox").innerText = alertMsg;
+        const notify = document.getElementById('notifyBox');
+        notify.innerText = alertMsg.replace(/\n/g,' ');
+        notify.style.display='block';
+        setTimeout(()=>{notify.style.display='none';},4000);
+    } else {
+        document.getElementById("alertBox").innerText = 'No Alerts';
+    }
+});
+</script>
+</body>
+</html>
